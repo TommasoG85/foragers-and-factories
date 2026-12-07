@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sugarscape with machines: an emergent Goodwin cycle</title>
+<style>
+:root{--text-primary:#1a1a1a;--text-secondary:#666666;--bg-neutral:#f1efe8;--page:#ffffff;--radius:8px}
+@media (prefers-color-scheme: dark){:root{--text-primary:#efefef;--text-secondary:#9c9c9c;--bg-neutral:#2a2a28;--page:#191919}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1000px;padding:16px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text-primary);background:var(--page)}
+h1{font-size:20px;font-weight:500;margin:0 0 4px}
+p.sub{font-size:13px;color:var(--text-secondary);margin:0 0 12px;line-height:1.5}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:4px 18px}
+.sl{display:flex;align-items:center;gap:8px}
+.sl label{font-size:12px;color:var(--text-secondary);min-width:150px}
+.sl input{flex:1}
+.sl b{font-size:12px;font-weight:500;min-width:34px;text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;align-items:center}
+button{font:inherit;font-size:12px;padding:5px 10px;border:0.5px solid var(--text-secondary);border-radius:var(--radius);background:transparent;color:var(--text-primary);cursor:pointer}
+button:hover{background:var(--bg-neutral)}
+.mons{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px;margin:10px 0}
+.mon{background:var(--bg-neutral);border-radius:var(--radius);padding:.4rem .6rem}
+.mon p{margin:0}
+.lg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text-secondary);margin:4px 0;align-items:center}
+.lg span{display:flex;align-items:center;gap:5px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+</style>
+</head>
+<body>
+<h1>Sugarscape with machines: an emergent Goodwin cycle</h1>
+<p class="sub">Humans forage sugar or work for machines, eat, reproduce and die. Machines hire nearby humans, burn sugar as energy, produce, bargain over wages (raise when short of workers, lower when full) and build copies of themselves. Sugar regrows at rate g; with g = 0 it is finite.</p>
+
+<div class="sg" id="sliders"></div>
+<div class="btns">
+<button id="setup">Setup</button>
+<button id="go">Pause</button>
+<button data-p="0">Sugarscape + factories</button><button data-p="1">Scarce sugar</button><button data-p="2">Non-renewable</button><button data-p="3">Automation</button><button data-p="4">Hungry data centres</button>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+<div>
+<canvas id="map" role="img" aria-label="Sugarscape grid">Agent world.</canvas>
+<div class="lg">
+<span><span style="width:22px;height:10px;border-radius:2px;background:linear-gradient(to right,#F1EFE8,#639922)"></span>sugar 0–4</span>
+<span><span style="width:8px;height:8px;border-radius:50%;background:#D85A30"></span>human working</span>
+<span><span style="width:8px;height:8px;border-radius:50%;background:#F0997B"></span>human foraging</span>
+<span><span style="width:8px;height:8px;border-radius:2px;background:#185FA5"></span>machine running</span>
+<span><span style="width:8px;height:8px;border-radius:2px;background:#85B7EB"></span>machine starved or idle</span>
+</div>
+</div>
+<div style="flex:1;min-width:220px">
+<div class="lg"><span style="color:var(--text-primary)">Emergent Goodwin cycle</span><span><span style="width:14px;height:2px;background:#6a4ce2"></span>path</span><span><span style="width:8px;height:8px;border-radius:50%;background:#ec4647"></span>now</span></div>
+<div id="phw" style="position:relative;height:400px"><canvas id="ph" role="img" aria-label="Employment rate versus wage share">Phase plot.</canvas></div>
+</div>
+</div>
+
+<div class="mons">
+<div class="mon"><p style="font-size:11px;color:var(--text-secondary)">Tick</p><p style="font-size:16px;font-weight:500" id="m0">0</p></div>
+<div class="mon"><p style="font-size:11px;color:var(--text-secondary)">Humans</p><p style="font-size:16px;font-weight:500" id="m1">–</p></div>
+<div class="mon"><p style="font-size:11px;color:var(--text-secondary)">Machines</p><p style="font-size:16px;font-weight:500" id="m2">–</p></div>
+<div class="mon"><p style="font-size:11px;color:var(--text-secondary)">Employment</p><p style="font-size:16px;font-weight:500" id="m3">–</p></div>
+<div class="mon"><p style="font-size:11px;color:var(--text-secondary)">Wage share</p><p style="font-size:16px;font-weight:500" id="m4">–</p></div>
+<div class="mon"><p style="font-size:11px;color:var(--text-secondary)">Gini (humans)</p><p style="font-size:16px;font-weight:500" id="m5">–</p></div>
+</div>
+
+<div class="charts">
+<div><div class="lg"><span style="color:var(--text-primary)">Populations</span><span><span style="width:14px;height:2px;background:#f47230"></span>humans</span><span><span style="width:14px;height:0;border-top:2px dashed #257de0"></span>machines</span></div>
+<div id="t1w" style="position:relative;height:160px"><canvas id="t1" role="img" aria-label="Populations over ticks">Populations.</canvas></div></div>
+<div><div class="lg"><span style="color:var(--text-primary)">Goodwin</span><span><span style="width:14px;height:2px;background:#f2a600"></span>employment</span><span><span style="width:14px;height:0;border-top:2px dashed #6a4ce2"></span>wage share</span></div>
+<div id="t2w" style="position:relative;height:160px"><canvas id="t2" role="img" aria-label="Employment and wage share over ticks">Goodwin variables.</canvas></div></div>
+<div><div class="lg"><span style="color:var(--text-primary)">Sugar and inequality</span><span><span style="width:14px;height:2px;background:#1D9E75"></span>sugar left</span><span><span style="width:14px;height:0;border-top:2px dashed #888780"></span>Gini</span></div>
+<div id="t3w" style="position:relative;height:160px"><canvas id="t3" role="img" aria-label="Sugar left and Gini over ticks">Sugar and Gini.</canvas></div></div>
+</div>
+
+<script>
+// ---------- constants ----------
+// sig: output per machine at full staffing; e0: base energy per machine; build: sugar needed to build a copy;
+// child: wealth given to a new machine; hRep/hChild/hAge: human reproduction threshold, endowment, minimum age;
+// kUp/kDn: wage increase when short of workers / decrease when full; slots: job slots per machine
+const W=50,H=50,NP=W*H,CS=8;
+const B={sig:8,e0:1,build:25,child:10,hRep:20,hChild:10,hAge:10,kUp:0.05,kDn:0.025,slots:2};
+const SL=[['Initial humans','h0',50,800,10,300],['Initial machines','m0',0,60,1,10],['Sugar regrowth g','g',0,1,0.05,1],['Automation α','al',0,1,0.5,0],
+['AI energy per slot c','c',0.5,4,0.5,2],['Commuting radius r','r',1,4,1,2],['Machine autonomy ρ','ra',0,1,0.05,0],['Ticks per frame','sp',1,10,1,2]];
+const PRE=[{g:1,al:0,ra:0,c:2},{g:0.25,al:0,ra:0,c:2},{g:0,al:0,ra:0,c:2},{g:1,al:1,ra:1,c:2},{g:0.5,al:1,ra:1,c:3}];
+const S={},box=document.getElementById('sliders');
+const dec=v=>{const s=String(v);return s.includes('.')?s.split('.')[1].length:0;};
+SL.forEach(q=>{const d=document.createElement('div');d.className='sl';d.innerHTML='<label for="'+q[1]+'">'+q[0]+'</label><input type="range" id="'+q[1]+'" min="'+q[2]+'" max="'+q[3]+'" step="'+q[4]+'" value="'+q[5]+'"><b id="'+q[1]+'-o"></b>';box.appendChild(d);});
+function sync(){SL.forEach(q=>{S[q[1]]=+document.getElementById(q[1]).value;document.getElementById(q[1]+'-o').textContent=S[q[1]].toFixed(dec(q[4]));});}
+SL.forEach(q=>document.getElementById(q[1]).addEventListener('input',sync));
+
+// ---------- colours ----------
+const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+const st=getComputedStyle(document.documentElement),ink=(st.getPropertyValue('--text-primary')||'#1a1a1a').trim(),ink2=(st.getPropertyValue('--text-secondary')||'#666').trim();
+const gridc=dark?'#303030':'#e7e7e7',bg=dark?'#191919':'#ffffff';
+const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const SOIL=hx(dark?'#2C2C2A':'#F1EFE8'),GRN=hx(dark?'#3B6D11':'#639922');
+const HW='#D85A30',HF=dark?'#993C1D':'#F0997B',MON=dark?'#378ADD':'#185FA5',MOFF=dark?'#0C447C':'#85B7EB';
+
+// ---------- world state ----------
+let cap=new Float32Array(NP),sug=new Float32Array(NP),hAt=new Array(NP),mAt=new Array(NP),humans,machines,t,hist,trail,running=true,last={emp:0,ws:0,gini:0};
+const idx=(x,y)=>(((y%H)+H)%H)*W+(((x%W)+W)%W);   // torus
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function mkH(x,y,w,vis,met,age){return{x,y,w,vis,met,age,maxAge:60+Math.random()*40,emp:false,dead:false};}
+function mkM(x,y,w,wage,age){return{x,y,w,wage,age,life:60+Math.random()*60,staff:[],eta:1,fill:1,dead:false};}
+
+function setup(){sync();hAt.fill(null);mAt.fill(null);
+// two sugar hills, capacity 0-4
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,d1=(x-15)**2+(y-35)**2,d2=(x-35)**2+(y-15)**2,v=Math.max(Math.exp(-d1/200),Math.exp(-d2/200));cap[i]=Math.floor(4.6*v);sug[i]=cap[i];}
+machines=[];let tries=0;while(machines.length<S.m0&&tries<10000){tries++;const x=rint(0,W-1),y=rint(0,H-1),i=idx(x,y);if(!mAt[i]){const m=mkM(x,y,10,2,Math.random()*30);mAt[i]=m;machines.push(m);}}
+humans=[];tries=0;while(humans.length<S.h0&&tries<20000){tries++;const x=rint(0,W-1),y=rint(0,H-1),i=idx(x,y);if(!mAt[i]&&!hAt[i]){const h=mkH(x,y,5+Math.random()*20,rint(1,6),rint(1,3),rint(0,50));hAt[i]=h;humans.push(h);}}
+t=0;hist=[];trail=[];last={emp:0,ws:0,gini:gini()};hist.push([0,humans.length,machines.length,0,0,sugShare(),last.gini]);draw();}
+function sugShare(){let s=0,c=0;for(let i=0;i<NP;i++){s+=sug[i];c+=cap[i];}return c>0?s/c:0;}
+function gini(){const a=humans.map(h=>Math.max(0,h.w)).sort((p,q)=>p-q),n=a.length;if(n<2)return 0;let cum=0,sum=0;for(let i=0;i<n;i++){cum+=(i+1)*a[i];sum+=a[i];}return sum>0?(2*cum)/(n*sum)-(n+1)/n:0;}
+function emptyNb4(x,y){const c=[];for(const d of DIRS){const j=idx(x+d[0],y+d[1]);if(!hAt[j]&&!mAt[j])c.push(j);}return c.length?c[Math.floor(Math.random()*c.length)]:-1;}
+function humanWithin(m,r){for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(hAt[idx(m.x+dx,m.y+dy)])return true;return false;}
+function bestSite(m){let best=-1,bs=-1;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const j=idx(m.x+dx,m.y+dy);if(hAt[j]||mAt[j])continue;const s=cap[j]+sug[j]+Math.random()*0.5;if(s>bs){bs=s;best=j;}}return best;}
+
+// ---------- one tick ----------
+function tick(){t++;
+// 1. sugar regrows
+for(let i=0;i<NP;i++)sug[i]=Math.min(cap[i],sug[i]+S.g);
+const L=Math.round(B.slots*(1-S.al)),ai=B.slots-L,r=S.r;
+for(const m of machines)m.staff=[];
+// 2. humans: work or forage, eat, die, reproduce
+let wageBill=0,emp=0;const babies=[];shuffle(humans);
+for(const h of humans){if(h.dead)continue;h.age++;
+let job=null,bw=0;
+if(L>0)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const m=mAt[idx(h.x+dx,h.y+dy)];if(m&&!m.dead&&m.staff.length<L&&m.wage>bw){bw=m.wage;job=m;}}
+const here=idx(h.x,h.y);let bi=here,bs=sug[here],bd=0;
+for(const d of DIRS)for(let k=1;k<=h.vis;k++){const j=idx(h.x+d[0]*k,h.y+d[1]*k);if(hAt[j]||mAt[j])continue;if(sug[j]>bs||(sug[j]===bs&&k<bd)){bs=sug[j];bi=j;bd=k;}}
+if(job&&bw>bs){job.staff.push(h);h.emp=true;h.w+=bw;job.w-=bw;wageBill+=bw;emp++;}
+else{h.emp=false;if(bi!==here){hAt[here]=null;h.x=bi%W;h.y=(bi-h.x)/W;hAt[bi]=h;}h.w+=sug[bi];sug[bi]=0;}
+h.w-=h.met;
+if(h.w<0||h.age>h.maxAge){h.dead=true;hAt[idx(h.x,h.y)]=null;continue;}
+if(h.age>=B.hAge&&h.w>=B.hRep){const j=emptyNb4(h.x,h.y);if(j>=0){const cx=j%W,c=mkH(cx,(j-cx)/W,B.hChild,Math.random()<0.9?h.vis:rint(1,6),Math.random()<0.9?h.met:rint(1,3),0);h.w-=B.hChild;hAt[j]=c;babies.push(c);}}}
+const nH=humans.filter(h=>!h.dead).length;
+humans=humans.filter(h=>!h.dead).concat(babies);
+// 3. machines: eat energy, produce, bargain, build, die
+let out=0;const mb=[];shuffle(machines);
+for(const m of machines){if(m.dead)continue;m.age++;
+const need=B.e0+S.c*ai;let got=0;const cells=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)cells.push(idx(m.x+dx,m.y+dy));
+cells.sort((a,b)=>sug[b]-sug[a]);for(const j of cells){if(got>=need)break;const take=Math.min(sug[j],need-got);sug[j]-=take;got+=take;}
+m.eta=need>0?got/need:1;const o=B.sig*m.eta*(m.staff.length+ai)/B.slots;m.w+=o;out+=o;m.fill=L>0?m.staff.length/L:1;
+if(L>0){if(m.staff.length<L)m.wage*=1+B.kUp;else m.wage*=1-B.kDn;m.wage=Math.min(B.sig/B.slots,Math.max(0.2,m.wage));}
+if(m.w>=B.build&&(humanWithin(m,r)||Math.random()<S.ra)){const s=bestSite(m);if(s>=0){const sx=s%W,n=mkM(sx,(s-sx)/W,B.child,m.wage,0);mAt[s]=n;mb.push(n);m.w-=B.build;}}
+if(m.w<0||m.age>m.life){m.dead=true;mAt[idx(m.x,m.y)]=null;}}
+machines=machines.filter(m=>!m.dead).concat(mb);
+// 4. statistics
+last={emp:nH>0?emp/nH:0,ws:out>0?wageBill/out:0,gini:gini()};
+hist.push([t,humans.length,machines.length,last.emp,last.ws,sugShare(),last.gini]);if(hist.length>2000)hist=hist.filter((_,i)=>i%2===0);
+if(L>0&&machines.length){trail.push([last.emp,last.ws]);if(trail.length>600)trail.shift();}}
+
+// ---------- drawing ----------
+function fit(id,w,h){const cv=document.getElementById(id),d=window.devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return c;}
+const mc=fit('map',W*CS,H*CS),off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d'),img=octx.createImageData(W,H);
+function drawMap(){for(let i=0;i<NP;i++){const s=Math.min(1,sug[i]/4);for(let k=0;k<3;k++)img.data[4*i+k]=SOIL[k]+(GRN[k]-SOIL[k])*s;img.data[4*i+3]=255;}
+octx.putImageData(img,0,0);mc.imageSmoothingEnabled=false;mc.drawImage(off,0,0,W*CS,H*CS);
+for(const m of machines){mc.fillStyle=(m.eta>0.5&&m.fill>=0.5)?MON:MOFF;mc.fillRect(m.x*CS+1,m.y*CS+1,CS-2,CS-2);}
+for(const h of humans){mc.fillStyle=h.emp?HW:HF;mc.beginPath();mc.arc(h.x*CS+CS/2,h.y*CS+CS/2,2.6,0,6.283);mc.fill();}}
+function drawPhase(){const el=document.getElementById('phw'),Wd=el.clientWidth,Hd=el.clientHeight,c=fit('ph',Wd,Hd);const L=46,R_=12,T_=8,Bm=36;
+let x0=1,x1=0,y0=1,y1=0;for(const p of trail){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
+if(!trail.length){x0=0;x1=1;y0=0;y1=1;}const px=Math.max(0.02,(x1-x0)*0.1),py=Math.max(0.02,(y1-y0)*0.1);x0=Math.max(0,x0-px);x1=Math.min(1,x1+px);y0=Math.max(0,y0-py);y1=Math.min(1,y1+py);
+const X=v=>L+(Wd-L-R_)*(v-x0)/(x1-x0),Y=v=>T_+(Hd-T_-Bm)*(1-(v-y0)/(y1-y0));c.font='11px sans-serif';c.strokeStyle=gridc;c.fillStyle=ink2;c.lineWidth=1;
+for(let k=0;k<=4;k++){const vx=x0+(x1-x0)*k/4,vy=y0+(y1-y0)*k/4;c.beginPath();c.moveTo(X(vx),T_);c.lineTo(X(vx),Hd-Bm);c.stroke();c.beginPath();c.moveTo(L,Y(vy));c.lineTo(Wd-R_,Y(vy));c.stroke();
+c.textAlign='center';c.fillText(vx.toFixed(2),X(vx),Hd-Bm+14);c.textAlign='right';c.fillText(vy.toFixed(2),L-4,Y(vy)+4);}
+c.fillStyle=ink;c.textAlign='center';c.font='12px sans-serif';c.fillText('Employment rate',L+(Wd-L-R_)/2,Hd-4);c.save();c.translate(12,T_+(Hd-T_-Bm)/2);c.rotate(-Math.PI/2);c.fillText('Wage share',0,0);c.restore();
+if(!trail.length){c.fillStyle=ink2;c.fillText('No labour market (full automation or no machines)',L+(Wd-L-R_)/2,T_+(Hd-T_-Bm)/2);return;}
+const n=trail.length;for(let i=1;i<n;i++){c.strokeStyle='rgba(106,76,226,'+(0.15+0.85*i/n).toFixed(2)+')';c.lineWidth=1.5;c.beginPath();c.moveTo(X(trail[i-1][0]),Y(trail[i-1][1]));c.lineTo(X(trail[i][0]),Y(trail[i][1]));c.stroke();}
+const p=trail[n-1];c.fillStyle='#ec4647';c.beginPath();c.arc(X(p[0]),Y(p[1]),5,0,6.283);c.fill();c.strokeStyle=bg;c.lineWidth=2;c.stroke();}
+function ts(id,wid,ser,fix){const el=document.getElementById(wid),Wd=el.clientWidth,Hd=el.clientHeight,c=fit(id,Wd,Hd);const L=44,R_=8,T_=6,Bm=22;
+let ym=fix||10;if(!fix){for(const h of hist)for(const s of ser)ym=Math.max(ym,h[s.i]);ym=Math.ceil(ym*1.1);}
+const xm=Math.max(100,t),X=v=>L+(Wd-L-R_)*v/xm,Y=v=>T_+(Hd-T_-Bm)*(1-v/ym);c.font='11px sans-serif';c.strokeStyle=gridc;c.fillStyle=ink2;c.lineWidth=1;
+for(let k=0;k<=4;k++){const v=ym*k/4;c.beginPath();c.moveTo(L,Y(v));c.lineTo(Wd-R_,Y(v));c.stroke();c.textAlign='right';c.fillText(fix?v.toFixed(2):Math.round(v),L-4,Y(v)+4);}
+c.textAlign='center';for(let k=0;k<=4;k++)c.fillText(Math.round(xm*k/4),X(xm*k/4),Hd-6);
+ser.forEach(s=>{c.strokeStyle=s.col;c.lineWidth=1.6;c.setLineDash(s.dash||[]);c.beginPath();hist.forEach((h,i)=>{i?c.lineTo(X(h[0]),Y(h[s.i])):c.moveTo(X(h[0]),Y(h[s.i]));});c.stroke();});c.setLineDash([]);}
+const TS1=[{i:1,col:'#f47230'},{i:2,col:'#257de0',dash:[6,4]}],TS2=[{i:3,col:'#f2a600'},{i:4,col:'#6a4ce2',dash:[6,4]}],TS3=[{i:5,col:'#1D9E75'},{i:6,col:'#888780',dash:[6,4]}];
+function charts(){ts('t1','t1w',TS1);ts('t2','t2w',TS2,1);ts('t3','t3w',TS3,1);}
+function draw(){drawMap();drawPhase();charts();
+document.getElementById('m0').textContent=t;document.getElementById('m1').textContent=humans.length;document.getElementById('m2').textContent=machines.length;
+document.getElementById('m3').textContent=(100*last.emp).toFixed(0)+'%';document.getElementById('m4').textContent=(100*last.ws).toFixed(0)+'%';document.getElementById('m5').textContent=last.gini.toFixed(2);}
+
+// ---------- controls and loop ----------
+function loop(){if(running){for(let k=0;k<S.sp;k++){if(!humans.length&&!machines.length)break;tick();}draw();}requestAnimationFrame(loop);}
+const gb=document.getElementById('go');gb.addEventListener('click',()=>{running=!running;gb.textContent=running?'Pause':'Go';});
+document.getElementById('setup').addEventListener('click',setup);
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const p=PRE[+b.dataset.p];Object.keys(p).forEach(k=>document.getElementById(k).value=p[k]);setup();}));
+new ResizeObserver(()=>{if(hist){drawPhase();charts();}}).observe(document.getElementById('phw'));
+setup();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
