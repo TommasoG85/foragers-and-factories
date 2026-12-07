@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Foragers and Factories: an agent-based Goodwin cycle</title>
-<meta name="description" content="A Sugarscape-style agent-based model in which humans and reproducing machines share a sugar landscape, and a Goodwin wage–employment cycle emerges from local rules.">
+<title>Foragers and Factories: an agent-based Goodwin cycle with capitalists</title>
+<meta name="description" content="A Sugarscape-style agent-based model in which humans, capitalists and reproducing machines share a sugar landscape, and a Goodwin wage–employment cycle emerges from local rules.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&family=Spectral:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
 <style>
 :root{
   --paper:#ffffff;--ink:#18202b;--muted:#5f6977;--faint:#8b94a1;--rule:#e5e8ec;--rule2:#c8cdd5;
-  --cobalt:#2f56d9;--honey:#b97f0c;--soil:#f1f2f0;--sugar:#e9b43c;
+  --cobalt:#2f56d9;--honey:#b97f0c;--capital:#c4245c;--soil:#f1f2f0;--sugar:#e9b43c;
   --serif:"Spectral",Georgia,"Times New Roman",serif;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root{
   --paper:#12161d;--ink:#e6eaf0;--muted:#a1aab7;--faint:#76808d;--rule:#252b35;--rule2:#3b4351;
-  --cobalt:#7f9dff;--honey:#e1a93b;--soil:#1b2029;--sugar:#a97c20}}
+  --cobalt:#7f9dff;--honey:#e1a93b;--capital:#ff6f9b;--soil:#1b2029;--sugar:#a97c20}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 var(--serif);font-kerning:normal}
@@ -39,7 +39,7 @@ h1{font-weight:300;font-size:clamp(36px,5.6vw,56px);line-height:1.04;letter-spac
 .key>span{display:inline-flex;align-items:center;gap:6px}
 .figtitle{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-weight:500;margin:0 0 10px}
 .figtitle .key{margin:0;font-weight:400}
-#phw{position:relative;height:300px}
+#phw{position:relative;height:280px}
 .readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px;margin:22px 0 0}
 .readouts dt{color:var(--muted)}
 .readouts dd{margin:2px 0 0;font-size:21px;font-variant-numeric:tabular-nums}
@@ -48,13 +48,16 @@ h1{font-weight:300;font-size:clamp(36px,5.6vw,56px);line-height:1.04;letter-spac
 .sw{display:inline-block;flex:none}
 .sw.dot{width:7px;height:7px;border-radius:50%;background:var(--ink)}
 .sw.ring{width:7px;height:7px;border-radius:50%;border:1.4px solid var(--ink)}
+.sw.cap{width:8px;height:8px;border-radius:50%;background:var(--capital)}
 .sw.sq{width:7px;height:7px;background:var(--cobalt)}
 .sw.sqo{width:7px;height:7px;border:1.4px solid var(--cobalt)}
 .sw.grad{width:24px;height:8px;background:linear-gradient(to right,var(--soil),var(--sugar))}
+.sw.link{width:18px;height:0;border-top:1px solid var(--capital);opacity:.55}
 .sw.ln{width:18px;height:0;border-top:2px solid var(--ink)}
 .sw.ln.cob{border-top-color:var(--cobalt)}
 .sw.ln.hon{border-top-color:var(--honey)}
 .sw.ln.mut{border-top-color:var(--muted)}
+.sw.ln.kap{border-top-color:var(--capital)}
 .sw.ln.dash{border-top-style:dashed}
 
 /* controls */
@@ -81,6 +84,9 @@ input[type=range]::-moz-range-track{height:2px;background:var(--rule2);border-ra
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink)}
 input[type=range]:hover::-webkit-slider-thumb{background:var(--cobalt)}
 input[type=range]:hover::-moz-range-thumb{background:var(--cobalt)}
+.opts{display:flex;flex-wrap:wrap;gap:10px 32px;margin-top:28px}
+.opts label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.opts input{width:15px;height:15px;margin:0;accent-color:var(--ink);cursor:pointer}
 .note{font:12px/1.5 var(--sans);color:var(--faint);margin:24px 0 0}
 .status{margin:8px 0 0;min-height:1.4em}
 
@@ -99,7 +105,7 @@ input[type=range]:hover::-moz-range-thumb{background:var(--cobalt)}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .2em}
 .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .35em .1em}
 .frac>span:last-child{padding:.12em .35em 0}
-.defs{margin:0}
+.defs{margin:0 0 1em}
 .defs dt{font-weight:500;margin-top:1.1em}
 .defs dt:first-child{margin-top:0}
 .defs .rng{font:13px var(--sans);color:var(--muted);margin-left:.5em}
@@ -126,19 +132,21 @@ footer p{margin:0}
 
 <header>
   <h1>Foragers and Factories</h1>
-  <p class="standfirst">An agent-based Goodwin cycle with machine populations, automation and finite resources. Humans forage for sugar or work for nearby machines. Machines hire, bargain over wages, burn sugar for energy and build copies of themselves. No aggregate equation is written in: the wage–employment cycle has to emerge from these local rules.</p>
+  <p class="standfirst">An agent-based Goodwin cycle with capitalists, machine populations, automation and finite resources. Humans forage for sugar, work for nearby machines or own them. Machines hire, bargain over wages, burn sugar for energy, pay dividends to their owners and build copies of themselves. No aggregate equation is written in: the wage–employment cycle has to emerge from these local rules.</p>
 </header>
 
 <main>
 <section class="stage" aria-label="Simulation">
   <figure>
-    <canvas id="map" role="img" aria-label="The sugar landscape with humans and machines"></canvas>
+    <canvas id="map" role="img" aria-label="The sugar landscape with workers, foragers, capitalists and machines"></canvas>
     <figcaption class="key ui">
       <span><span class="sw grad" aria-hidden="true"></span>Sugar, 0 to 4</span>
-      <span><span class="sw dot" aria-hidden="true"></span>Human working</span>
-      <span><span class="sw ring" aria-hidden="true"></span>Human foraging</span>
+      <span><span class="sw dot" aria-hidden="true"></span>Worker</span>
+      <span><span class="sw ring" aria-hidden="true"></span>Forager</span>
+      <span><span class="sw cap" aria-hidden="true"></span>Capitalist</span>
       <span><span class="sw sq" aria-hidden="true"></span>Machine running</span>
       <span><span class="sw sqo" aria-hidden="true"></span>Machine idle or short of energy</span>
+      <span><span class="sw link" aria-hidden="true"></span>Ownership</span>
     </figcaption>
   </figure>
   <div>
@@ -148,10 +156,13 @@ footer p{margin:0}
     <dl class="readouts ui">
       <div><dt>Tick</dt><dd id="o-t">0</dd></div>
       <div><dt>Humans</dt><dd id="o-h">–</dd></div>
+      <div><dt>Capitalists</dt><dd id="o-k">–</dd></div>
       <div><dt>Machines</dt><dd id="o-m">–</dd></div>
       <div><dt>Employment</dt><dd id="o-e">–</dd></div>
       <div><dt>Wage share</dt><dd id="o-w">–</dd></div>
+      <div><dt>Dividend share</dt><dd id="o-d">–</dd></div>
       <div><dt>Gini, human wealth</dt><dd id="o-g">–</dd></div>
+      <div><dt>Capitalists' wealth</dt><dd id="o-kw">–</dd></div>
     </dl>
   </div>
 </section>
@@ -172,6 +183,10 @@ footer p{margin:0}
     </div>
   </div>
   <div class="sliders" id="sliders"></div>
+  <div class="opts ui">
+    <label><input type="checkbox" id="fd" checked>Humans can found machines</label>
+    <label><input type="checkbox" id="lk" checked>Show ownership links</label>
+  </div>
   <p class="note">Changes take effect immediately, except the initial populations, which apply when you restart.</p>
   <p id="status" class="status ui" aria-live="polite"></p>
 </section>
@@ -179,18 +194,18 @@ footer p{margin:0}
 <section class="charts" aria-label="Time series">
   <figure>
     <p class="figtitle ui">Populations
-      <span class="key"><span><span class="sw ln" aria-hidden="true"></span>Humans</span><span><span class="sw ln cob dash" aria-hidden="true"></span>Machines</span></span></p>
-    <div class="cw" id="t1w"><canvas id="t1" role="img" aria-label="Human and machine populations over time"></canvas></div>
+      <span class="key"><span><span class="sw ln" aria-hidden="true"></span>Humans</span><span><span class="sw ln cob dash" aria-hidden="true"></span>Machines</span><span><span class="sw ln kap" aria-hidden="true"></span>Capitalists</span></span></p>
+    <div class="cw" id="t1w"><canvas id="t1" role="img" aria-label="Humans, machines and capitalists over time"></canvas></div>
   </figure>
   <figure>
-    <p class="figtitle ui">Employment and wage share
-      <span class="key"><span><span class="sw ln" aria-hidden="true"></span>Employment</span><span><span class="sw ln cob dash" aria-hidden="true"></span>Wage share</span></span></p>
-    <div class="cw" id="t2w"><canvas id="t2" role="img" aria-label="Employment rate and wage share over time"></canvas></div>
+    <p class="figtitle ui">Employment and shares of output
+      <span class="key"><span><span class="sw ln" aria-hidden="true"></span>Employment</span><span><span class="sw ln cob dash" aria-hidden="true"></span>Wages</span><span><span class="sw ln kap" aria-hidden="true"></span>Dividends</span></span></p>
+    <div class="cw" id="t2w"><canvas id="t2" role="img" aria-label="Employment rate, wage share and dividend share over time"></canvas></div>
   </figure>
   <figure>
-    <p class="figtitle ui">Sugar left and inequality
-      <span class="key"><span><span class="sw ln hon" aria-hidden="true"></span>Sugar left</span><span><span class="sw ln mut dash" aria-hidden="true"></span>Gini</span></span></p>
-    <div class="cw" id="t3w"><canvas id="t3" role="img" aria-label="Share of sugar left and Gini coefficient over time"></canvas></div>
+    <p class="figtitle ui">Sugar and inequality
+      <span class="key"><span><span class="sw ln hon" aria-hidden="true"></span>Sugar left</span><span><span class="sw ln mut dash" aria-hidden="true"></span>Gini</span><span><span class="sw ln kap" aria-hidden="true"></span>Capitalists' wealth</span></span></p>
+    <div class="cw" id="t3w"><canvas id="t3" role="img" aria-label="Sugar left, Gini coefficient and capitalists' share of wealth over time"></canvas></div>
   </figure>
 </section>
 
@@ -200,6 +215,7 @@ footer p{margin:0}
     <div>
       <p>Goodwin (1967) described capitalism as a predator–prey system. When employment is high, wages rise and squeeze profits; lower profits slow accumulation, so employment falls, wages are disciplined, profits recover, and the cycle repeats. Later, Goodwin (1990) showed that systems like this can fluctuate irregularly, even chaotically, for purely internal reasons.</p>
       <p>Like most of its descendants, his model is aggregate: capital is a stock, labour a number, and there is no space and no resource. This simulation puts the cycle back on a landscape, in the tradition of Sugarscape (Epstein and Axtell, 1996). Humans and machines are treated alike, as populations that occupy space, consume a renewable resource, reproduce and die. If a Goodwin cycle appears, it comes from one wage rule used by each machine and from each human's choice between foraging and working.</p>
+      <p>This version adds capitalists. In the original model each machine keeps its own profits and decides by itself to reproduce, so the machine is both the capital and the capitalist. Here machines can have human owners who take part of the profit, which separates ownership from the machine.</p>
     </div>
   </section>
 
@@ -213,7 +229,7 @@ footer p{margin:0}
   <section>
     <h2>Humans</h2>
     <div>
-      <p>Each human has a vision of 1 to 6 cells, a metabolism of 1 to 3 units of sugar per tick and a maximum age between 60 and 100 ticks. Every tick it compares two options: the best wage offered by a machine within commuting radius <i>r</i> that still has a vacancy, and the most sugar on a free cell it can see along the four grid directions. It takes the job if the wage is higher; otherwise it moves to that cell and harvests the sugar. Then it eats.</p>
+      <p>Each human has a vision of 1 to 6 cells, a metabolism of 1 to 3 units of sugar per tick and a maximum age between 60 and 100 ticks. Every tick a human who owns no machine compares two options: the best wage offered by a machine within commuting radius <i>r</i> that still has a vacancy, and the most sugar on a free cell it can see along the four grid directions. It takes the job if the wage is higher; otherwise it moves to that cell and harvests the sugar. Then it eats.</p>
       <p>Because foraging is the alternative to working, the landscape shapes labour supply. On a rich hill workers are expensive; in a desert they are cheap.</p>
       <p>A human dies when its wealth falls below zero or it reaches its maximum age. From age 10, a human with at least 20 units and a free neighbouring cell has a child, gives it 10 units, and passes on each trait with probability 0.9.</p>
     </div>
@@ -224,16 +240,25 @@ footer p{margin:0}
     <div>
       <p>Machines stay where they are built. Each has two slots. Automation <i>α</i> sets how many are jobs for humans, <i>L</i><sub>h</sub> = round(2(1 − <i>α</i>)); the other <i>L</i><sub>a</sub> are run by AI. Every tick a machine needs <i>E</i> = <i>e</i><sub>0</sub> + <i>c</i><sub>AI</sub><i>L</i><sub>a</sub> units of sugar as energy, with <i>e</i><sub>0</sub> = 1, taken from its own cell and its eight neighbours, richest first. If it gets a fraction <i>η</i> of that energy and employs <i>n</i> workers, it produces</p>
       <p class="eq"><i>Y</i> = <i>σ</i> <i>η</i> <span class="frac"><span><i>n</i> + <i>L</i><sub>a</sub></span><span>2</span></span>, &nbsp;&nbsp;<i>σ</i> = 8,</p>
-      <p>and keeps its output minus the wages it pays.</p>
+      <p>and keeps its output minus wages and dividends.</p>
       <p>Wage bargaining is one rule. A machine with an unfilled vacancy raises its wage by 5%; a fully staffed machine cuts it by 2.5%. Wages stay between 0.2 and 4.</p>
-      <p>When its wealth reaches 25, a machine builds a copy on the best free cell within two steps, provided a human is within distance <i>r</i> to build it or, failing that, with probability <i>ρ</i>. The copy starts with 10 units and its parent's wage. A machine dies when it goes bankrupt or reaches the end of its lifetime, between 60 and 120 ticks.</p>
+      <p>When its wealth reaches 25, a machine builds a copy on the best free cell within two steps, provided a human is within distance <i>r</i> to build it or, failing that, with probability <i>ρ</i>. The copy starts with 10 units, its parent's wage and its parent's owner. A machine dies when it goes bankrupt or reaches the end of its lifetime, between 60 and 120 ticks.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Capitalists</h2>
+    <div>
+      <p>A capitalist is a human who owns at least one machine. At the start each machine belongs to a different, randomly chosen human. Each tick a machine pays its owner a share <i>d</i> of that tick's profit, output minus wages, whenever profit is positive, and keeps the rest to build copies. Copies belong to the same owner, so a firm grows as its machines reproduce.</p>
+      <p>Owners never take wage jobs. When the previous tick's dividends covered their metabolism they stay put and live on profits; otherwise they forage like anyone else. When an owner dies, all their machines pass to one surviving child. With no children left, the machines become ownerless and keep all their profit, as in the model without capitalists.</p>
+      <p>When founding is switched on, any human with at least 25 units can found a machine on the best free cell within two steps. The founder pays 25, the machine starts with 10, and the founder becomes its owner. Workers and foragers can then become capitalists, and capitalists can expand by founding more machines.</p>
     </div>
   </section>
 
   <section>
     <h2>Measures</h2>
     <div>
-      <p>Employment is the share of humans working for a machine. The wage share is total wages divided by total machine output. Sugar left is the sugar on the grid as a share of total capacity, and the Gini coefficient measures inequality in human wealth, from 0 for perfect equality to 1.</p>
+      <p>Employment is the share of all humans, capitalists included, working for a machine. The wage share is total wages divided by total machine output, and the dividend share is total dividends divided by the same output. Sugar left is the sugar on the grid as a share of total capacity. The Gini coefficient measures inequality in human wealth, from 0 for perfect equality to 1, and capitalists' wealth is the share of all human wealth held by owners.</p>
     </div>
   </section>
 
@@ -249,15 +274,17 @@ footer p{margin:0}
       <p>Machines fill their slots less often as the labour market tightens, that is, as there are more human slots per human who would rather work than forage. Wage growth therefore rises with tightness, and because the outside option is foraging, the landscape itself sets labour supply.</p>
       <h3>Predator and prey</h3>
       <p>Profit per machine falls as wages rise. Machines are built at a rate that grows with profit and disappear through depreciation and bankruptcy. Wages act as predator and profits as prey, as in Goodwin (1967), so the path in the employment–wage-share plane above should circle counter-clockwise.</p>
+      <h3>What owners change</h3>
+      <p>Dividends cut retained earnings, so machines are built at a rate of roughly (1 − <i>d</i>)<i>π</i><sup>+</sup>/<i>B</i> instead of <i>π</i><sup>+</sup>/<i>B</i>. To keep the machine population from shrinking, profit per machine has to be higher, so the wage share and employment should settle lower. The natural staffing rate is unaffected, because it depends only on the bargaining steps.</p>
       <h3>Room for chaos</h3>
-      <p>The aggregate system has at least four interacting variables: machines, humans, the average wage and the sugar stock. It moves in discrete steps that overshoot, and it contains delays (lifetimes and ages) and thresholds (building, reproduction, starvation). Each is a known route to deterministic chaos. Whether the model actually is chaotic is an empirical question.</p>
+      <p>The aggregate system has at least four interacting variables: machines, humans, the average wage and the sugar stock. Owners add a fifth. It moves in discrete steps that overshoot, and it contains delays (lifetimes and ages) and thresholds (building, founding, reproduction, starvation). Each is a known route to deterministic chaos. Whether the model actually is chaotic is an empirical question.</p>
     </div>
   </section>
 
   <section>
     <h2>Automation and the binding constraint</h2>
     <div>
-      <p>At <i>α</i> = 1 machines need no workers. There is no labour market, the wage share is zero and the predator–prey loop disappears. Growth is then limited by energy: as machines draw down the sugar around them, the share of their energy needs they can meet falls. With autonomy <i>ρ</i> above zero they can also build copies with no human nearby and settle empty land.</p>
+      <p>At <i>α</i> = 1 machines need no workers. There is no labour market, the wage share is zero and the predator–prey loop disappears. Growth is then limited by energy: as machines draw down the sugar around them, the share of their energy needs they can meet falls. With autonomy <i>ρ</i> above zero they can also build copies with no human nearby and settle empty land. Their owners keep collecting dividends, so full automation turns all of the labour share into profit.</p>
       <p>The binding constraint on accumulation moves from labour to resources, a future Goodwin himself anticipated when he noted that we may run short of fuel. Competition between machines and humans for shared sugar replaces the wage struggle. This is the “hungry data centre” regime suggested by Korecki and Carissimo (2026), who describe the data centre as an organism that metabolises energy and cannot yet reproduce without human help.</p>
     </div>
   </section>
@@ -268,17 +295,23 @@ footer p{margin:0}
       <dt>Initial humans <i>H</i><sub>0</sub><span class="rng">50 to 800, default 300</span></dt>
       <dd>Humans placed at the start, with random vision, metabolism, wealth and age. Few humans make labour scarce, so wages rise early; many cause over-harvesting and a die-off towards the landscape's carrying capacity. Because humans reproduce, this mainly shapes the transient.</dd>
       <dt>Initial machines <i>M</i><sub>0</sub><span class="rng">0 to 60, default 10</span></dt>
-      <dd>Machines placed at the start, each with wealth 10 and wage 2. At zero the model is a plain Sugarscape with no labour market. A few machines let industry spread outward from a few seeds; many create immediate competition for workers and an early wage surge.</dd>
+      <dd>Machines placed at the start, each with wealth 10, wage 2 and its own owner. At zero there are no machines and no capitalists, unless founding creates them.</dd>
       <dt>Sugar regrowth <i>g</i><span class="rng">0 to 1, default 1</span></dt>
       <dd>Sugar added to every cell each tick, up to its capacity. At 1, the standard Sugarscape value, labour is expected to be the binding constraint. Around 0.25 to 0.5 humans and machines compete for sugar. At 0 sugar is finite and both populations should overshoot and die out.</dd>
       <dt>Automation <i>α</i><span class="rng">0, 0.5 or 1, default 0</span></dt>
-      <dd>The share of each machine's two slots run by AI, giving two, one or no human jobs. AI slots always count as filled but burn extra energy. At 0 the Goodwin mechanism can operate; at 0.5 it should weaken; at 1 there is no labour market and machines meet humans only as competitors for space and sugar.</dd>
+      <dd>The share of each machine's two slots run by AI, giving two, one or no human jobs. AI slots always count as filled but burn extra energy. At 0 the Goodwin mechanism can operate; at 0.5 it should weaken; at 1 there is no labour market.</dd>
       <dt>AI energy per slot <i>c</i><sub>AI</sub><span class="rng">0.5 to 4, default 2</span></dt>
       <dd>Extra sugar burned per AI slot; it matters only when <i>α</i> is above zero. Low values make automation cheap and profitable. High values make machines energy-hungry, so they strip the sugar around them and the food of nearby humans.</dd>
       <dt>Commuting radius <i>r</i><span class="rng">1 to 4, default 2</span></dt>
-      <dd>How far a human looks for work, and how close a human must be for a machine to build without autonomy. Small values give many small labour markets with uneven wages and keep capital near settlements. Large values connect markets, even out wages and let capital spread further.</dd>
+      <dd>How far a human looks for work, and how close a human must be for a machine to build without autonomy. Small values give many small labour markets with uneven wages; large values connect markets and let capital spread further.</dd>
       <dt>Machine autonomy <i>ρ</i><span class="rng">0 to 1, default 0</span></dt>
-      <dd>The chance per tick that a machine with enough wealth builds a copy when no human is nearby. At 0 machines need human builders. At 1, together with full automation, they become an independent population that can settle the sugar hills and potentially exclude humans.</dd>
+      <dd>The chance per tick that a machine with enough wealth builds a copy when no human is nearby. At 0 machines need human builders. At 1, together with full automation, they become an independent population that can settle the sugar hills.</dd>
+      <dt>Dividend payout <i>d</i><span class="rng">0 to 1, default 0.3</span></dt>
+      <dd>The share of each machine's positive profit paid to its owner. At 0 owners receive nothing and live as foragers, so the model behaves almost as it does without capitalists. High values enrich owners and slow machine building.</dd>
+      <dt>Humans can found machines<span class="rng">on or off, default on</span></dt>
+      <dd>When on, any human with 25 units can found a machine and become its owner. When off, ownership passes only by inheritance, so the capitalist class is fixed by birth.</dd>
+      <dt>Show ownership links<span class="rng">on or off, default on</span></dt>
+      <dd>Draws a faint line from each machine to its owner. It changes the display only.</dd>
       <dt>Ticks per frame<span class="rng">1 to 10, default 2</span></dt>
       <dd>Simulation steps between screen updates. It changes speed only, not the dynamics.</dd>
     </dl>
@@ -287,7 +320,7 @@ footer p{margin:0}
   <section>
     <h2>Scenarios</h2>
     <div>
-      <p>Each scenario sets four parameters and restarts the run. Initial populations and the commuting radius keep their current values.</p>
+      <p>Each scenario sets four parameters and restarts the run. Initial populations, the commuting radius, the dividend payout and founding keep their current values.</p>
       <div class="tablewrap">
         <table>
           <thead><tr><th>Scenario</th><th class="nw"><i>g</i></th><th class="nw"><i>α</i></th><th class="nw"><i>ρ</i></th><th class="nw"><i>c</i><sub>AI</sub></th><th>What to watch</th></tr></thead>
@@ -321,13 +354,23 @@ footer p{margin:0}
         <dt>H6, inequality</dt>
         <dd>Inequality in human wealth is lower when employment is high and higher when foraging dominates.</dd>
       </dl>
+      <h3>With capitalists</h3>
+      <p>These expectations belong to this extension and are not part of the paper.</p>
+      <dl class="defs">
+        <dt>C1, a lower wage share</dt>
+        <dd>A higher dividend payout lowers the average wage share, employment and the number of machines, while the share of fully staffed machines stays near <i>f</i>*.</dd>
+        <dt>C2, dynastic inequality</dt>
+        <dd>With founding off, ownership concentrates in the lineages that survive; capitalists' share of wealth and the Gini rise and persist.</dd>
+        <dt>C3, class formation</dt>
+        <dd>With founding on, a minority of owners emerges, and a few of them come to hold many machines.</dd>
+      </dl>
     </div>
   </section>
 
   <section>
     <h2>Limitations</h2>
     <div>
-      <p>Output is measured in sugar; there are no prices, money, credit or demand constraints. Machines are immobile, technology is fixed, and humans differ only in vision and metabolism. Constants are chosen for illustration, not calibrated. This page uses the browser's unseeded random numbers, so every run differs; the chaos tests in the paper require a seeded generator so that twin runs share their random draws.</p>
+      <p>Output is measured in sugar; there are no prices, money, credit or demand constraints. Machines are immobile, technology is fixed, and humans differ only in vision, metabolism and ownership. Owners are passive: they do not choose where to invest, whether to automate, or how to set wages across their machines. Constants are chosen for illustration, not calibrated. This page uses the browser's unseeded random numbers, so every run differs; the chaos tests in the paper require a seeded generator so that twin runs share their random draws.</p>
     </div>
   </section>
 
@@ -345,13 +388,13 @@ footer p{margin:0}
 </main>
 
 <footer class="ui">
-  <p>Based on the working paper <i>Foragers and Factories: An Agent-Based Goodwin Cycle with Machine Populations, Automation and Finite Resources</i> (Author Name, 2026).</p>
+  <p>Based on the working paper <i>Foragers and Factories: An Agent-Based Goodwin Cycle with Machine Populations, Automation and Finite Resources</i> (Author Name, 2026). The capitalist extension is not part of the paper.</p>
 </footer>
 </div>
 
 <script>
 // ---------- parameters ----------
-// sig: output per machine at full staffing; e0: base energy per machine; build: sugar needed to build a copy;
+// sig: output per machine at full staffing; e0: base energy per machine; build: sugar needed to build or found a machine;
 // child: wealth given to a new machine; hRep/hChild/hAge: human reproduction threshold, endowment, minimum age;
 // kUp/kDn: wage increase when short of workers / decrease when full; slots: job slots per machine
 const W=50,H=50,NP=W*H,CS=8;
@@ -364,17 +407,21 @@ const SL=[
   ['AI energy per slot <i>c</i><sub>AI</sub>','c',0.5,4,0.5,2],
   ['Commuting radius <i>r</i>','r',1,4,1,2],
   ['Machine autonomy <i>ρ</i>','ra',0,1,0.05,0],
+  ['Dividend payout <i>d</i>','d',0,1,0.05,0.3],
   ['Ticks per frame','sp',1,10,1,2]];
 const PRE=[{g:1,al:0,ra:0,c:2},{g:0.25,al:0,ra:0,c:2},{g:0,al:0,ra:0,c:2},{g:1,al:1,ra:1,c:2},{g:0.5,al:1,ra:1,c:3}];
 const PK=['g','al','ra','c'];
 const S={},box=document.getElementById('sliders');
 const dec=v=>{const s=String(v);return s.includes('.')?s.split('.')[1].length:0;};
-SL.forEach(q=>{const d=document.createElement('div');d.className='sl';
-  d.innerHTML='<label for="'+q[1]+'">'+q[0]+'</label><output id="'+q[1]+'-o" for="'+q[1]+'"></output><input type="range" id="'+q[1]+'" min="'+q[2]+'" max="'+q[3]+'" step="'+q[4]+'" value="'+q[5]+'">';
-  box.appendChild(d);});
-function sync(){SL.forEach(q=>{S[q[1]]=+document.getElementById(q[1]).value;document.getElementById(q[1]+'-o').textContent=S[q[1]].toFixed(dec(q[4]));});}
+SL.forEach(q=>{const el=document.createElement('div');el.className='sl';
+  el.innerHTML='<label for="'+q[1]+'">'+q[0]+'</label><output id="'+q[1]+'-o" for="'+q[1]+'"></output><input type="range" id="'+q[1]+'" min="'+q[2]+'" max="'+q[3]+'" step="'+q[4]+'" value="'+q[5]+'">';
+  box.appendChild(el);});
+function sync(){SL.forEach(q=>{S[q[1]]=+document.getElementById(q[1]).value;document.getElementById(q[1]+'-o').textContent=S[q[1]].toFixed(dec(q[4]));});
+  S.fd=document.getElementById('fd').checked;S.links=document.getElementById('lk').checked;}
 function markPreset(k){document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===k)));}
 SL.forEach(q=>document.getElementById(q[1]).addEventListener('input',()=>{sync();if(PK.includes(q[1]))markPreset(-1);}));
+document.getElementById('fd').addEventListener('change',sync);
+document.getElementById('lk').addEventListener('change',()=>{sync();if(hist)drawMap();});
 
 // ---------- theme ----------
 const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
@@ -382,64 +429,84 @@ const rgba=(h,a)=>'rgba('+hx(h).join(',')+','+a+')';
 const FONT='12px "IBM Plex Sans", system-ui, sans-serif';
 let C={};
 function readTheme(){const s=getComputedStyle(document.documentElement),v=n=>s.getPropertyValue(n).trim();
-  C={paper:v('--paper'),ink:v('--ink'),muted:v('--muted'),rule:v('--rule'),cobalt:v('--cobalt'),honey:v('--honey'),soil:hx(v('--soil')),sugar:hx(v('--sugar'))};}
+  C={paper:v('--paper'),ink:v('--ink'),muted:v('--muted'),rule:v('--rule'),cobalt:v('--cobalt'),honey:v('--honey'),capital:v('--capital'),soil:hx(v('--soil')),sugar:hx(v('--sugar'))};}
 readTheme();
 
 // ---------- world state ----------
-let cap=new Float32Array(NP),sug=new Float32Array(NP),hAt=new Array(NP),mAt=new Array(NP),humans,machines,t,hist,trail,last={emp:0,ws:0,gini:0};
+let cap=new Float32Array(NP),sug=new Float32Array(NP),hAt=new Array(NP),mAt=new Array(NP),humans,machines,t,hist,trail,last={emp:0,ws:0,ds:0,gini:0,K:0,kw:0};
 let running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const idx=(x,y)=>(((y%H)+H)%H)*W+(((x%W)+W)%W);   // torus
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function mkH(x,y,w,vis,met,age){return{x,y,w,vis,met,age,maxAge:60+Math.random()*40,emp:false,dead:false};}
-function mkM(x,y,w,wage,age){return{x,y,w,wage,age,life:60+Math.random()*60,staff:[],eta:1,fill:1,dead:false};}
+// own: machines owned; div: dividends received last tick; kids: children, for inheritance
+function mkH(x,y,w,vis,met,age){return{x,y,w,vis,met,age,maxAge:60+Math.random()*40,emp:false,dead:false,own:0,div:0,kids:[]};}
+function mkM(x,y,w,wage,age,owner){return{x,y,w,wage,age,life:60+Math.random()*60,staff:[],eta:1,fill:1,dead:false,owner:owner||null,paid:0};}
+// a dead owner's machines pass to one surviving child (chosen once), recursively; null if the line has died out
+function heirOf(o){let k=0;while(o&&o.dead&&k<20){if(o.heir===undefined){const a=o.kids.filter(c=>!c.dead);o.heir=a.length?a[Math.floor(Math.random()*a.length)]:null;}o=o.heir;k++;}return o&&!o.dead?o:null;}
 
 function setup(){sync();hAt.fill(null);mAt.fill(null);
   // two sugar hills, capacity 0-4
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,d1=(x-15)**2+(y-35)**2,d2=(x-35)**2+(y-15)**2,v=Math.max(Math.exp(-d1/200),Math.exp(-d2/200));cap[i]=Math.floor(4.6*v);sug[i]=cap[i];}
   machines=[];let tries=0;while(machines.length<S.m0&&tries<10000){tries++;const x=rint(0,W-1),y=rint(0,H-1),i=idx(x,y);if(!mAt[i]){const m=mkM(x,y,10,2,Math.random()*30);mAt[i]=m;machines.push(m);}}
   humans=[];tries=0;while(humans.length<S.h0&&tries<20000){tries++;const x=rint(0,W-1),y=rint(0,H-1),i=idx(x,y);if(!mAt[i]&&!hAt[i]){const h=mkH(x,y,5+Math.random()*20,rint(1,6),rint(1,3),rint(0,50));hAt[i]=h;humans.push(h);}}
-  t=0;hist=[];trail=[];last={emp:0,ws:0,gini:gini()};hist.push([0,humans.length,machines.length,0,0,sugShare(),last.gini]);setStatus('');draw();}
+  // each initial machine gets a different, randomly chosen owner
+  const pool=shuffle(humans.slice());machines.forEach((m,i)=>{if(i<pool.length){m.owner=pool[i];pool[i].own=1;}});
+  t=0;hist=[];trail=[];const cs=classStats();last={emp:0,ws:0,ds:0,gini:gini(),K:cs.K,kw:cs.kw};
+  hist.push([0,humans.length,machines.length,0,0,sugShare(),last.gini,cs.K,0,cs.kw]);setStatus('');draw();}
 function sugShare(){let s=0,c=0;for(let i=0;i<NP;i++){s+=sug[i];c+=cap[i];}return c>0?s/c:0;}
 function gini(){const a=humans.map(h=>Math.max(0,h.w)).sort((p,q)=>p-q),n=a.length;if(n<2)return 0;let cum=0,sum=0;for(let i=0;i<n;i++){cum+=(i+1)*a[i];sum+=a[i];}return sum>0?(2*cum)/(n*sum)-(n+1)/n:0;}
+function classStats(){let K=0,kw=0,tw=0;for(const h of humans){const w=Math.max(0,h.w);tw+=w;if(h.own>0){K++;kw+=w;}}return{K,kw:tw>0?kw/tw:0};}
 function emptyNb4(x,y){const c=[];for(const d of DIRS){const j=idx(x+d[0],y+d[1]);if(!hAt[j]&&!mAt[j])c.push(j);}return c.length?c[Math.floor(Math.random()*c.length)]:-1;}
 function humanWithin(m,r){for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(hAt[idx(m.x+dx,m.y+dy)])return true;return false;}
-function bestSite(m){let best=-1,bs=-1;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const j=idx(m.x+dx,m.y+dy);if(hAt[j]||mAt[j])continue;const s=cap[j]+sug[j]+Math.random()*0.5;if(s>bs){bs=s;best=j;}}return best;}
+function bestSite(a){let best=-1,bs=-1;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const j=idx(a.x+dx,a.y+dy);if(hAt[j]||mAt[j])continue;const s=cap[j]+sug[j]+Math.random()*0.5;if(s>bs){bs=s;best=j;}}return best;}
 
 // ---------- one tick ----------
 function tick(){t++;
   // 1. sugar regrows
   for(let i=0;i<NP;i++)sug[i]=Math.min(cap[i],sug[i]+S.g);
   const L=Math.round(B.slots*(1-S.al)),ai=B.slots-L,r=S.r;
-  for(const m of machines)m.staff=[];
-  // 2. humans: work or forage, eat, die, reproduce
-  let wageBill=0,emp=0;const babies=[];shuffle(humans);
+  for(const m of machines){m.staff=[];m.paid=0;}
+  // 2. humans: live on dividends, work or forage; eat; die; found; reproduce
+  let wageBill=0,emp=0;const babies=[],founded=[];shuffle(humans);
   for(const h of humans){if(h.dead)continue;h.age++;
-    let job=null,bw=0;
-    if(L>0)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const m=mAt[idx(h.x+dx,h.y+dy)];if(m&&!m.dead&&m.staff.length<L&&m.wage>bw){bw=m.wage;job=m;}}
-    const here=idx(h.x,h.y);let bi=here,bs=sug[here],bd=0;
-    for(const d of DIRS)for(let k=1;k<=h.vis;k++){const j=idx(h.x+d[0]*k,h.y+d[1]*k);if(hAt[j]||mAt[j])continue;if(sug[j]>bs||(sug[j]===bs&&k<bd)){bs=sug[j];bi=j;bd=k;}}
-    if(job&&bw>bs){job.staff.push(h);h.emp=true;h.w+=bw;job.w-=bw;wageBill+=bw;emp++;}
-    else{h.emp=false;if(bi!==here){hAt[here]=null;h.x=bi%W;h.y=(bi-h.x)/W;hAt[bi]=h;}h.w+=sug[bi];sug[bi]=0;}
+    const owner=h.own>0,rentier=owner&&h.div>=h.met;h.div=0;
+    if(rentier){h.emp=false;}
+    else{
+      let job=null,bw=0;
+      if(L>0&&!owner)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const m=mAt[idx(h.x+dx,h.y+dy)];if(m&&!m.dead&&m.staff.length<L&&m.wage>bw){bw=m.wage;job=m;}}
+      const here=idx(h.x,h.y);let bi=here,bs=sug[here],bd=0;
+      for(const d of DIRS)for(let k=1;k<=h.vis;k++){const j=idx(h.x+d[0]*k,h.y+d[1]*k);if(hAt[j]||mAt[j])continue;if(sug[j]>bs||(sug[j]===bs&&k<bd)){bs=sug[j];bi=j;bd=k;}}
+      if(job&&bw>bs){job.staff.push(h);h.emp=true;h.w+=bw;job.w-=bw;job.paid+=bw;wageBill+=bw;emp++;}
+      else{h.emp=false;if(bi!==here){hAt[here]=null;h.x=bi%W;h.y=(bi-h.x)/W;hAt[bi]=h;}h.w+=sug[bi];sug[bi]=0;}
+    }
     h.w-=h.met;
     if(h.w<0||h.age>h.maxAge){h.dead=true;hAt[idx(h.x,h.y)]=null;continue;}
-    if(h.age>=B.hAge&&h.w>=B.hRep){const j=emptyNb4(h.x,h.y);if(j>=0){const cx=j%W,c=mkH(cx,(j-cx)/W,B.hChild,Math.random()<0.9?h.vis:rint(1,6),Math.random()<0.9?h.met:rint(1,3),0);h.w-=B.hChild;hAt[j]=c;babies.push(c);}}}
+    if(S.fd&&h.w>=B.build){const s=bestSite(h);if(s>=0){const sx=s%W,n=mkM(sx,(s-sx)/W,B.child,2,0,h);mAt[s]=n;founded.push(n);h.w-=B.build;h.own++;}}
+    if(h.age>=B.hAge&&h.w>=B.hRep){const j=emptyNb4(h.x,h.y);if(j>=0){const cx=j%W,c=mkH(cx,(j-cx)/W,B.hChild,Math.random()<0.9?h.vis:rint(1,6),Math.random()<0.9?h.met:rint(1,3),0);h.w-=B.hChild;hAt[j]=c;babies.push(c);h.kids.push(c);if(h.kids.length>8)h.kids=h.kids.filter(k=>!k.dead);}}}
   const nH=humans.filter(h=>!h.dead).length;
   humans=humans.filter(h=>!h.dead).concat(babies);
-  // 3. machines: eat energy, produce, bargain, build, die
-  let out=0;const mb=[];shuffle(machines);
+  machines=machines.concat(founded);
+  // 3. machines: eat energy, produce, pay dividends, bargain, build, die
+  let out=0,divs=0;const mb=[];shuffle(machines);
   for(const m of machines){if(m.dead)continue;m.age++;
+    if(m.owner&&m.owner.dead)m.owner=heirOf(m.owner);
     const need=B.e0+S.c*ai;let got=0;const cells=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)cells.push(idx(m.x+dx,m.y+dy));
     cells.sort((a,b)=>sug[b]-sug[a]);for(const j of cells){if(got>=need)break;const take=Math.min(sug[j],need-got);sug[j]-=take;got+=take;}
     m.eta=need>0?got/need:1;const o=B.sig*m.eta*(m.staff.length+ai)/B.slots;m.w+=o;out+=o;m.fill=L>0?m.staff.length/L:1;
+    const pi=o-m.paid;
+    if(m.owner&&pi>0&&S.d>0){const dv=S.d*pi;m.w-=dv;m.owner.w+=dv;m.owner.div+=dv;divs+=dv;}
     if(L>0){if(m.staff.length<L)m.wage*=1+B.kUp;else m.wage*=1-B.kDn;m.wage=Math.min(B.sig/B.slots,Math.max(0.2,m.wage));}
-    if(m.w>=B.build&&(humanWithin(m,r)||Math.random()<S.ra)){const s=bestSite(m);if(s>=0){const sx=s%W,n=mkM(sx,(s-sx)/W,B.child,m.wage,0);mAt[s]=n;mb.push(n);m.w-=B.build;}}
+    if(m.w>=B.build&&(humanWithin(m,r)||Math.random()<S.ra)){const s=bestSite(m);if(s>=0){const sx=s%W,n=mkM(sx,(s-sx)/W,B.child,m.wage,0,m.owner);mAt[s]=n;mb.push(n);m.w-=B.build;}}
     if(m.w<0||m.age>m.life){m.dead=true;mAt[idx(m.x,m.y)]=null;}}
   machines=machines.filter(m=>!m.dead).concat(mb);
-  // 4. statistics
-  last={emp:nH>0?emp/nH:0,ws:out>0?wageBill/out:0,gini:gini()};
-  hist.push([t,humans.length,machines.length,last.emp,last.ws,sugShare(),last.gini]);if(hist.length>2000)hist=hist.filter((_,i)=>i%2===0);
+  // 4. ownership: settle inheritances and count machines per owner
+  for(const h of humans)h.own=0;
+  for(const m of machines){if(m.owner&&m.owner.dead)m.owner=heirOf(m.owner);if(m.owner)m.owner.own++;}
+  // 5. statistics
+  const cs=classStats();
+  last={emp:nH>0?emp/nH:0,ws:out>0?wageBill/out:0,ds:out>0?divs/out:0,gini:gini(),K:cs.K,kw:cs.kw};
+  hist.push([t,humans.length,machines.length,last.emp,last.ws,sugShare(),last.gini,cs.K,last.ds,cs.kw]);if(hist.length>2000)hist=hist.filter((_,i)=>i%2===0);
   if(L>0&&machines.length){trail.push([last.emp,last.ws]);if(trail.length>600)trail.shift();}}
 
 // ---------- drawing ----------
@@ -449,12 +516,21 @@ const mc=fit('map',W*CS,H*CS),off=document.createElement('canvas');off.width=W;o
 function drawMap(){const so=C.soil,su=C.sugar;
   for(let i=0;i<NP;i++){const s=Math.min(1,sug[i]/4);for(let k=0;k<3;k++)img.data[4*i+k]=so[k]+(su[k]-so[k])*s;img.data[4*i+3]=255;}
   octx.putImageData(img,0,0);mc.imageSmoothingEnabled=false;mc.drawImage(off,0,0,W*CS,H*CS);
+  // ownership links, drawn across the wrap-around edge when that is shorter
+  if(S.links){mc.strokeStyle=rgba(C.capital,0.3);mc.lineWidth=0.8;mc.beginPath();
+    for(const m of machines){const o=m.owner;if(!o)continue;let dx=o.x-m.x,dy=o.y-m.y;
+      if(dx>W/2)dx-=W;if(dx<-W/2)dx+=W;if(dy>H/2)dy-=H;if(dy<-H/2)dy+=H;
+      const mx=m.x*CS+CS/2,my=m.y*CS+CS/2;mc.moveTo(mx,my);mc.lineTo(mx+dx*CS,my+dy*CS);
+      if(m.x+dx<0||m.x+dx>=W||m.y+dy<0||m.y+dy>=H){const ox=o.x*CS+CS/2,oy=o.y*CS+CS/2;mc.moveTo(ox,oy);mc.lineTo(ox-dx*CS,oy-dy*CS);}}
+    mc.stroke();}
   mc.lineWidth=1.2;
   for(const m of machines){if(m.eta>0.5&&m.fill>=0.5){mc.fillStyle=C.cobalt;mc.fillRect(m.x*CS+1,m.y*CS+1,CS-2,CS-2);}
     else{mc.strokeStyle=C.cobalt;mc.strokeRect(m.x*CS+1.6,m.y*CS+1.6,CS-3.2,CS-3.2);}}
-  for(const h of humans){const cx=h.x*CS+CS/2,cy=h.y*CS+CS/2;mc.beginPath();
+  for(const h of humans){if(h.own>0)continue;const cx=h.x*CS+CS/2,cy=h.y*CS+CS/2;mc.beginPath();
     if(h.emp){mc.fillStyle=C.ink;mc.arc(cx,cy,2.6,0,6.283);mc.fill();}
-    else{mc.strokeStyle=C.ink;mc.arc(cx,cy,2.2,0,6.283);mc.stroke();}}}
+    else{mc.strokeStyle=C.ink;mc.arc(cx,cy,2.2,0,6.283);mc.stroke();}}
+  mc.fillStyle=C.capital;mc.strokeStyle=C.paper;mc.lineWidth=1;
+  for(const h of humans){if(h.own<1)continue;mc.beginPath();mc.arc(h.x*CS+CS/2,h.y*CS+CS/2,3.1,0,6.283);mc.fill();mc.stroke();}}
 
 function drawPhase(){const el=document.getElementById('phw'),Wd=el.clientWidth,Hd=el.clientHeight,c=fit('ph',Wd,Hd);const L=50,R_=10,T_=8,Bm=40;
   let x0=1,x1=0,y0=1,y1=0;for(const p of trail){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
@@ -484,15 +560,16 @@ function ts(id,wid,ser,fix){const el=document.getElementById(wid),Wd=el.clientWi
   ser.forEach(s=>{c.strokeStyle=C[s.col];c.lineWidth=1.6;c.setLineDash(s.dash||[]);c.beginPath();
     hist.forEach((h,i)=>{i?c.lineTo(X(h[0]),Y(h[s.i])):c.moveTo(X(h[0]),Y(h[s.i]));});c.stroke();});
   c.setLineDash([]);}
-const TS1=[{i:1,col:'ink'},{i:2,col:'cobalt',dash:[5,4]}],
-      TS2=[{i:3,col:'ink'},{i:4,col:'cobalt',dash:[5,4]}],
-      TS3=[{i:5,col:'honey'},{i:6,col:'muted',dash:[5,4]}];
+const TS1=[{i:1,col:'ink'},{i:2,col:'cobalt',dash:[5,4]},{i:7,col:'capital'}],
+      TS2=[{i:3,col:'ink'},{i:4,col:'cobalt',dash:[5,4]},{i:8,col:'capital'}],
+      TS3=[{i:5,col:'honey'},{i:6,col:'muted',dash:[5,4]},{i:9,col:'capital'}];
 function charts(){ts('t1','t1w',TS1);ts('t2','t2w',TS2,1);ts('t3','t3w',TS3,1);}
 
 function show(id,v){document.getElementById(id).textContent=v;}
 function draw(){drawMap();drawPhase();charts();
-  show('o-t',t);show('o-h',humans.length);show('o-m',machines.length);
-  show('o-e',(100*last.emp).toFixed(0)+'%');show('o-w',(100*last.ws).toFixed(0)+'%');show('o-g',last.gini.toFixed(2));}
+  show('o-t',t);show('o-h',humans.length);show('o-k',last.K);show('o-m',machines.length);
+  show('o-e',(100*last.emp).toFixed(0)+'%');show('o-w',(100*last.ws).toFixed(0)+'%');show('o-d',(100*last.ds).toFixed(0)+'%');
+  show('o-g',last.gini.toFixed(2));show('o-kw',(100*last.kw).toFixed(0)+'%');}
 
 const statusEl=document.getElementById('status');let statusMsg='';
 function setStatus(m){if(m!==statusMsg){statusMsg=m;statusEl.textContent=m;}}
