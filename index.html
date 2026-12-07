@@ -172,6 +172,7 @@ footer p{margin:0}
     <div class="run">
       <button id="go" class="primary" type="button">Pause</button>
       <button id="setup" type="button">Restart</button>
+      <button id="step" type="button">Step</button>
     </div>
     <div class="presets" role="group" aria-label="Scenarios">
       <span class="lab">Scenario</span>
@@ -238,7 +239,8 @@ footer p{margin:0}
   <section>
     <h2>Machines</h2>
     <div>
-      <p>Machines stay where they are built. Each has two slots. Automation <i>α</i> sets how many are jobs for humans, <i>L</i><sub>h</sub> = round(2(1 − <i>α</i>)); the other <i>L</i><sub>a</sub> are run by AI. Every tick a machine needs <i>E</i> = <i>e</i><sub>0</sub> + <i>c</i><sub>AI</sub><i>L</i><sub>a</sub> units of sugar as energy, with <i>e</i><sub>0</sub> = 1, taken from its own cell and its eight neighbours, richest first. If it gets a fraction <i>η</i> of that energy and employs <i>n</i> workers, it produces</p>
+      <p>Machines stay where they are built. Each has two slots, and automation <i>α</i> is the share of slots run by AI. When a machine is built, each of its slots draws a random number, and a slot is automated whenever its number is below <i>α</i>. At <i>α</i> = 0.3, for example, about 30% of all slots are automated: most machines offer two human jobs, some one, a few none. Raising <i>α</i> converts slots to AI one at a time, and lowering it converts them back. The paper uses only <i>α</i> = 0, ½ and 1 with identical machines; randomising slots lets <i>α</i> vary in steps of 0.1 with the same average share of automated slots.</p>
+      <p>A machine with <i>L</i><sub>h</sub> human slots and <i>L</i><sub>a</sub> AI slots needs <i>E</i> = <i>e</i><sub>0</sub> + <i>c</i><sub>AI</sub><i>L</i><sub>a</sub> units of sugar as energy every tick, with <i>e</i><sub>0</sub> = 1, taken from its own cell and its eight neighbours, richest first. If it gets a fraction <i>η</i> of that energy and employs <i>n</i> workers, it produces</p>
       <p class="eq"><i>Y</i> = <i>σ</i> <i>η</i> <span class="frac"><span><i>n</i> + <i>L</i><sub>a</sub></span><span>2</span></span>, &nbsp;&nbsp;<i>σ</i> = 8,</p>
       <p>and keeps its output minus wages and dividends.</p>
       <p>Wage bargaining is one rule. A machine with an unfilled vacancy raises its wage by 5%; a fully staffed machine cuts it by 2.5%. Wages stay between 0.2 and 4.</p>
@@ -298,8 +300,8 @@ footer p{margin:0}
       <dd>Machines placed at the start, each with wealth 10, wage 2 and its own owner. At zero there are no machines and no capitalists, unless founding creates them.</dd>
       <dt>Sugar regrowth <i>g</i><span class="rng">0 to 1, default 1</span></dt>
       <dd>Sugar added to every cell each tick, up to its capacity. At 1, the standard Sugarscape value, labour is expected to be the binding constraint. Around 0.25 to 0.5 humans and machines compete for sugar. At 0 sugar is finite and both populations should overshoot and die out.</dd>
-      <dt>Automation <i>α</i><span class="rng">0, 0.5 or 1, default 0</span></dt>
-      <dd>The share of each machine's two slots run by AI, giving two, one or no human jobs. AI slots always count as filled but burn extra energy. At 0 the Goodwin mechanism can operate; at 0.5 it should weaken; at 1 there is no labour market.</dd>
+      <dt>Automation <i>α</i><span class="rng">0 to 1 in steps of 0.1, default 0</span></dt>
+      <dd>The share of machine slots run by AI. AI slots always count as filled but burn extra energy. At 0 every slot is a human job and the Goodwin mechanism can operate; as <i>α</i> rises the labour market thins and the cycle should weaken; at 1 there is no labour market.</dd>
       <dt>AI energy per slot <i>c</i><sub>AI</sub><span class="rng">0.5 to 4, default 2</span></dt>
       <dd>Extra sugar burned per AI slot; it matters only when <i>α</i> is above zero. Low values make automation cheap and profitable. High values make machines energy-hungry, so they strip the sugar around them and the food of nearby humans.</dd>
       <dt>Commuting radius <i>r</i><span class="rng">1 to 4, default 2</span></dt>
@@ -308,12 +310,12 @@ footer p{margin:0}
       <dd>The chance per tick that a machine with enough wealth builds a copy when no human is nearby. At 0 machines need human builders. At 1, together with full automation, they become an independent population that can settle the sugar hills.</dd>
       <dt>Dividend payout <i>d</i><span class="rng">0 to 1, default 0.3</span></dt>
       <dd>The share of each machine's positive profit paid to its owner. At 0 owners receive nothing and live as foragers, so the model behaves almost as it does without capitalists. High values enrich owners and slow machine building.</dd>
+      <dt>Speed<span class="rng">1 to 600 ticks per second, default 30</span></dt>
+      <dd>How many ticks run each second. It changes the pace of the animation only, not the dynamics. Use Step to advance one tick at a time.</dd>
       <dt>Humans can found machines<span class="rng">on or off, default on</span></dt>
       <dd>When on, any human with 25 units can found a machine and become its owner. When off, ownership passes only by inheritance, so the capitalist class is fixed by birth.</dd>
       <dt>Show ownership links<span class="rng">on or off, default on</span></dt>
       <dd>Draws a faint line from each machine to its owner. It changes the display only.</dd>
-      <dt>Ticks per frame<span class="rng">1 to 10, default 2</span></dt>
-      <dd>Simulation steps between screen updates. It changes speed only, not the dynamics.</dd>
     </dl>
   </section>
 
@@ -399,16 +401,17 @@ footer p{margin:0}
 // kUp/kDn: wage increase when short of workers / decrease when full; slots: job slots per machine
 const W=50,H=50,NP=W*H,CS=8;
 const B={sig:8,e0:1,build:25,child:10,hRep:20,hChild:10,hAge:10,kUp:0.05,kDn:0.025,slots:2};
+const SPEEDS=[1,2,4,8,15,30,60,120,240,600];   // ticks per second for each position of the speed slider
 const SL=[
   ['Initial humans <i>H</i><sub>0</sub>','h0',50,800,10,300],
   ['Initial machines <i>M</i><sub>0</sub>','m0',0,60,1,10],
   ['Sugar regrowth <i>g</i>','g',0,1,0.05,1],
-  ['Automation <i>α</i>','al',0,1,0.5,0],
+  ['Automation <i>α</i>','al',0,1,0.1,0],
   ['AI energy per slot <i>c</i><sub>AI</sub>','c',0.5,4,0.5,2],
   ['Commuting radius <i>r</i>','r',1,4,1,2],
   ['Machine autonomy <i>ρ</i>','ra',0,1,0.05,0],
   ['Dividend payout <i>d</i>','d',0,1,0.05,0.3],
-  ['Ticks per frame','sp',1,10,1,2]];
+  ['Speed','sp',0,9,1,5]];
 const PRE=[{g:1,al:0,ra:0,c:2},{g:0.25,al:0,ra:0,c:2},{g:0,al:0,ra:0,c:2},{g:1,al:1,ra:1,c:2},{g:0.5,al:1,ra:1,c:3}];
 const PK=['g','al','ra','c'];
 const S={},box=document.getElementById('sliders');
@@ -417,6 +420,7 @@ SL.forEach(q=>{const el=document.createElement('div');el.className='sl';
   el.innerHTML='<label for="'+q[1]+'">'+q[0]+'</label><output id="'+q[1]+'-o" for="'+q[1]+'"></output><input type="range" id="'+q[1]+'" min="'+q[2]+'" max="'+q[3]+'" step="'+q[4]+'" value="'+q[5]+'">';
   box.appendChild(el);});
 function sync(){SL.forEach(q=>{S[q[1]]=+document.getElementById(q[1]).value;document.getElementById(q[1]+'-o').textContent=S[q[1]].toFixed(dec(q[4]));});
+  S.tps=SPEEDS[S.sp];document.getElementById('sp-o').textContent=S.tps+' ticks/s';
   S.fd=document.getElementById('fd').checked;S.links=document.getElementById('lk').checked;}
 function markPreset(k){document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===k)));}
 SL.forEach(q=>document.getElementById(q[1]).addEventListener('input',()=>{sync();if(PK.includes(q[1]))markPreset(-1);}));
@@ -441,7 +445,9 @@ const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 // own: machines owned; div: dividends received last tick; kids: children, for inheritance
 function mkH(x,y,w,vis,met,age){return{x,y,w,vis,met,age,maxAge:60+Math.random()*40,emp:false,dead:false,own:0,div:0,kids:[]};}
-function mkM(x,y,w,wage,age,owner){return{x,y,w,wage,age,life:60+Math.random()*60,staff:[],eta:1,fill:1,dead:false,owner:owner||null,paid:0};}
+// u: one random draw per slot, fixed at birth; a slot is run by AI while its draw is below alpha
+function mkM(x,y,w,wage,age,owner){const m={x,y,w,wage,age,life:60+Math.random()*60,staff:[],eta:1,fill:1,dead:false,owner:owner||null,paid:0,u:[Math.random(),Math.random()],L:B.slots,ai:0};setSlots(m);return m;}
+function setSlots(m){m.ai=(m.u[0]<S.al?1:0)+(m.u[1]<S.al?1:0);m.L=B.slots-m.ai;}
 // a dead owner's machines pass to one surviving child (chosen once), recursively; null if the line has died out
 function heirOf(o){let k=0;while(o&&o.dead&&k<20){if(o.heir===undefined){const a=o.kids.filter(c=>!c.dead);o.heir=a.length?a[Math.floor(Math.random()*a.length)]:null;}o=o.heir;k++;}return o&&!o.dead?o:null;}
 
@@ -452,7 +458,7 @@ function setup(){sync();hAt.fill(null);mAt.fill(null);
   humans=[];tries=0;while(humans.length<S.h0&&tries<20000){tries++;const x=rint(0,W-1),y=rint(0,H-1),i=idx(x,y);if(!mAt[i]&&!hAt[i]){const h=mkH(x,y,5+Math.random()*20,rint(1,6),rint(1,3),rint(0,50));hAt[i]=h;humans.push(h);}}
   // each initial machine gets a different, randomly chosen owner
   const pool=shuffle(humans.slice());machines.forEach((m,i)=>{if(i<pool.length){m.owner=pool[i];pool[i].own=1;}});
-  t=0;hist=[];trail=[];const cs=classStats();last={emp:0,ws:0,ds:0,gini:gini(),K:cs.K,kw:cs.kw};
+  t=0;hist=[];trail=[];acc=0;const cs=classStats();last={emp:0,ws:0,ds:0,gini:gini(),K:cs.K,kw:cs.kw};
   hist.push([0,humans.length,machines.length,0,0,sugShare(),last.gini,cs.K,0,cs.kw]);setStatus('');draw();}
 function sugShare(){let s=0,c=0;for(let i=0;i<NP;i++){s+=sug[i];c+=cap[i];}return c>0?s/c:0;}
 function gini(){const a=humans.map(h=>Math.max(0,h.w)).sort((p,q)=>p-q),n=a.length;if(n<2)return 0;let cum=0,sum=0;for(let i=0;i<n;i++){cum+=(i+1)*a[i];sum+=a[i];}return sum>0?(2*cum)/(n*sum)-(n+1)/n:0;}
@@ -465,8 +471,8 @@ function bestSite(a){let best=-1,bs=-1;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx
 function tick(){t++;
   // 1. sugar regrows
   for(let i=0;i<NP;i++)sug[i]=Math.min(cap[i],sug[i]+S.g);
-  const L=Math.round(B.slots*(1-S.al)),ai=B.slots-L,r=S.r;
-  for(const m of machines){m.staff=[];m.paid=0;}
+  const r=S.r,hire=S.al<1;
+  for(const m of machines){m.staff=[];m.paid=0;setSlots(m);}
   // 2. humans: live on dividends, work or forage; eat; die; found; reproduce
   let wageBill=0,emp=0;const babies=[],founded=[];shuffle(humans);
   for(const h of humans){if(h.dead)continue;h.age++;
@@ -474,7 +480,7 @@ function tick(){t++;
     if(rentier){h.emp=false;}
     else{
       let job=null,bw=0;
-      if(L>0&&!owner)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const m=mAt[idx(h.x+dx,h.y+dy)];if(m&&!m.dead&&m.staff.length<L&&m.wage>bw){bw=m.wage;job=m;}}
+      if(hire&&!owner)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const m=mAt[idx(h.x+dx,h.y+dy)];if(m&&!m.dead&&m.staff.length<m.L&&m.wage>bw){bw=m.wage;job=m;}}
       const here=idx(h.x,h.y);let bi=here,bs=sug[here],bd=0;
       for(const d of DIRS)for(let k=1;k<=h.vis;k++){const j=idx(h.x+d[0]*k,h.y+d[1]*k);if(hAt[j]||mAt[j])continue;if(sug[j]>bs||(sug[j]===bs&&k<bd)){bs=sug[j];bi=j;bd=k;}}
       if(job&&bw>bs){job.staff.push(h);h.emp=true;h.w+=bw;job.w-=bw;job.paid+=bw;wageBill+=bw;emp++;}
@@ -488,15 +494,15 @@ function tick(){t++;
   humans=humans.filter(h=>!h.dead).concat(babies);
   machines=machines.concat(founded);
   // 3. machines: eat energy, produce, pay dividends, bargain, build, die
-  let out=0,divs=0;const mb=[];shuffle(machines);
-  for(const m of machines){if(m.dead)continue;m.age++;
+  let out=0,divs=0,slotsH=0;const mb=[];shuffle(machines);
+  for(const m of machines){if(m.dead)continue;m.age++;slotsH+=m.L;
     if(m.owner&&m.owner.dead)m.owner=heirOf(m.owner);
-    const need=B.e0+S.c*ai;let got=0;const cells=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)cells.push(idx(m.x+dx,m.y+dy));
+    const need=B.e0+S.c*m.ai;let got=0;const cells=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)cells.push(idx(m.x+dx,m.y+dy));
     cells.sort((a,b)=>sug[b]-sug[a]);for(const j of cells){if(got>=need)break;const take=Math.min(sug[j],need-got);sug[j]-=take;got+=take;}
-    m.eta=need>0?got/need:1;const o=B.sig*m.eta*(m.staff.length+ai)/B.slots;m.w+=o;out+=o;m.fill=L>0?m.staff.length/L:1;
+    m.eta=need>0?got/need:1;const o=B.sig*m.eta*(m.staff.length+m.ai)/B.slots;m.w+=o;out+=o;m.fill=m.L>0?m.staff.length/m.L:1;
     const pi=o-m.paid;
     if(m.owner&&pi>0&&S.d>0){const dv=S.d*pi;m.w-=dv;m.owner.w+=dv;m.owner.div+=dv;divs+=dv;}
-    if(L>0){if(m.staff.length<L)m.wage*=1+B.kUp;else m.wage*=1-B.kDn;m.wage=Math.min(B.sig/B.slots,Math.max(0.2,m.wage));}
+    if(m.L>0){if(m.staff.length<m.L)m.wage*=1+B.kUp;else m.wage*=1-B.kDn;m.wage=Math.min(B.sig/B.slots,Math.max(0.2,m.wage));}
     if(m.w>=B.build&&(humanWithin(m,r)||Math.random()<S.ra)){const s=bestSite(m);if(s>=0){const sx=s%W,n=mkM(sx,(s-sx)/W,B.child,m.wage,0,m.owner);mAt[s]=n;mb.push(n);m.w-=B.build;}}
     if(m.w<0||m.age>m.life){m.dead=true;mAt[idx(m.x,m.y)]=null;}}
   machines=machines.filter(m=>!m.dead).concat(mb);
@@ -507,7 +513,7 @@ function tick(){t++;
   const cs=classStats();
   last={emp:nH>0?emp/nH:0,ws:out>0?wageBill/out:0,ds:out>0?divs/out:0,gini:gini(),K:cs.K,kw:cs.kw};
   hist.push([t,humans.length,machines.length,last.emp,last.ws,sugShare(),last.gini,cs.K,last.ds,cs.kw]);if(hist.length>2000)hist=hist.filter((_,i)=>i%2===0);
-  if(L>0&&machines.length){trail.push([last.emp,last.ws]);if(trail.length>600)trail.shift();}}
+  if(slotsH>0){trail.push([last.emp,last.ws]);if(trail.length>600)trail.shift();}}
 
 // ---------- drawing ----------
 function fit(id,w,h){const cv=document.getElementById(id),d=window.devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return c;}
@@ -543,8 +549,8 @@ function drawPhase(){const el=document.getElementById('phw'),Wd=el.clientWidth,H
     c.fillStyle=C.muted;c.textAlign='center';c.fillText(vx.toFixed(2),X(vx),Hd-Bm+16);c.textAlign='right';c.fillText(vy.toFixed(2),L-6,Y(vy)+4);}
   c.fillStyle=C.muted;c.textAlign='center';c.fillText('Employment rate',L+(Wd-L-R_)/2,Hd-6);
   c.save();c.translate(8,T_+(Hd-T_-Bm)/2);c.rotate(-Math.PI/2);c.textBaseline='middle';c.fillText('Wage share',0,0);c.restore();
-  if(!trail.length){const Lh=Math.round(B.slots*(1-S.al));
-    const msg=Lh===0?'No labour market at full automation':!machines.length?'No machines, so no labour market':running?'':'Press Run to start';
+  if(!trail.length){
+    const msg=S.al>=1?'No labour market at full automation':!machines.length?'No machines, so no labour market':running?'':'Press Run to start';
     if(msg){c.fillStyle=C.muted;c.textAlign='center';c.fillText(msg,L+(Wd-L-R_)/2,T_+(Hd-T_-Bm)/2);}return;}
   const n=trail.length;c.lineWidth=1.5;c.lineCap='round';
   for(let i=1;i<n;i++){c.strokeStyle=rgba(C.cobalt,(0.12+0.88*i/n).toFixed(2));c.beginPath();c.moveTo(X(trail[i-1][0]),Y(trail[i-1][1]));c.lineTo(X(trail[i][0]),Y(trail[i][1]));c.stroke();}
@@ -573,16 +579,24 @@ function draw(){drawMap();drawPhase();charts();
 
 const statusEl=document.getElementById('status');let statusMsg='';
 function setStatus(m){if(m!==statusMsg){statusMsg=m;statusEl.textContent=m;}}
+const extinct=()=>!humans.length&&!machines.length;
+const EXTINCT_MSG='Both populations have died out. Restart or choose a scenario to run again.';
 
 // ---------- controls and loop ----------
+// time-based loop: runs S.tps ticks per second, at most 20 per frame, and redraws only after a tick
 const gb=document.getElementById('go');
+let acc=0,prev=null;
 function setRun(v){running=v;gb.textContent=running?'Pause':'Run';}
-function loop(){if(running){const dead=()=>!humans.length&&!machines.length;
-    for(let k=0;k<S.sp;k++){if(dead())break;tick();}draw();
-    setStatus(dead()?'Both populations have died out. Restart or choose a scenario to run again.':'');}
+function loop(now){const dt=prev===null?0:Math.min(250,now-prev);prev=now;
+  if(running){acc+=dt*S.tps/1000;let n=Math.floor(acc);acc-=n;if(n>20){n=20;acc=0;}
+    for(let k=0;k<n;k++){if(extinct())break;tick();}
+    if(n>0)draw();
+    setStatus(extinct()?EXTINCT_MSG:'');}
+  else acc=0;
   requestAnimationFrame(loop);}
 gb.addEventListener('click',()=>{setRun(!running);drawPhase();});
 document.getElementById('setup').addEventListener('click',setup);
+document.getElementById('step').addEventListener('click',()=>{setRun(false);if(!extinct()){tick();draw();}setStatus(extinct()?EXTINCT_MSG:'');});
 document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const k=+b.dataset.p,p=PRE[k];
   Object.keys(p).forEach(key=>document.getElementById(key).value=p[key]);markPreset(k);setup();}));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readTheme();if(hist)draw();});
